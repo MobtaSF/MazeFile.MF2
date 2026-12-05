@@ -1,6 +1,6 @@
 # MF2 V2 协议规范
-#规范主源维护于：https://www.clarlan.com/mf2/spec
-#GitHub 仓库内为同步副本。
+规范主源维护于：https://www.clarlan.com/mf2/spec
+GitHub 仓库内为同步副本。
 
 > **文档名称**：MF2 V2 Protocol Specification  
 > **容器标识**：`MZW2`  
