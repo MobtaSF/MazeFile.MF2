@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MF2 加密算法工具 - Clarlan</title>
+    <meta name="description" content="MF2 加密算法在线工具，支持文件与文本的 XChaCha20 加密、MazeWeave 编织和 HMAC-SHA-256 完整性校验，密钥仅保存在本地内存，全程在浏览器完成，无需安装，打开即用。">
+    <style>
+        :root {
+            --accent: #2563eb;
+            --accent-dark: #1d4ed8;
+            --accent-soft: #eff4ff;
+            --text: #111827;
+            --text-secondary: #4b5563;
+            --text-muted: #9ca3af;
+            --border: #e5e7eb;
+            --bg: #f6f7f9;
+            --surface: #ffffff;
+            --danger: #dc2626;
+            --ok: #16a34a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: var(--text);
+        }
+
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 48px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-decoration: none;
+            color: var(--text);
+        }
+
+        .logo span { color: var(--accent); }
+
+        .back-link {
+            font-size: 14px;
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        .back-link:hover { color: var(--accent); }
+
+        .hero {
+            max-width: 960px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 56px 48px 8px;
+        }
+
+        .hero .tag {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            color: var(--accent);
+            margin-bottom: 12px;
+        }
+
+        .hero-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .hero-meta .tag { margin-bottom: 0; }
+
+        .spec-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 12px;
+            border: 1px solid #dbe7ff;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .spec-link:hover {
+            background: #e0eaff;
+            border-color: var(--accent);
+        }
+
+        .hero h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .hero p {
+            font-size: 15px;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .container {
+            max-width: 960px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 32px 48px 64px;
+            flex: 1;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px 28px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 24px rgba(17, 24, 39, 0.06);
+        }
+
+        .card h2 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .card .desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+        }
+
+        .field { margin-bottom: 14px; }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        textarea,
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 84px;
+            line-height: 1.7;
+        }
+
+        .mono {
+            font-family: Consolas, Monaco, "Courier New", monospace;
+            font-size: 13px;
+            word-break: break-all;
+        }
+
+        textarea:focus,
+        input:focus,
+        select:focus { border-color: var(--accent); }
+
+        input:disabled,
+        select:disabled,
+        textarea:disabled {
+            background: #f9fafb;
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.7;
+            margin-top: 6px;
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"],
+        select {
+            height: 42px;
+        }
+
+        .row .field {
+            flex: 1;
+            min-width: 160px;
+            margin-bottom: 0;
+        }
+
+        .row + .field,
+        .field + .row,
+        .row + .row { margin-top: 14px; }
+
+        /* ---------- 标签页 ---------- */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            padding: 4px;
+            background: #f3f4f6;
+            border-radius: 10px;
+            margin-bottom: 18px;
+        }
+
+        .tab {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px 14px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab small {
+            font-size: 10px;
+            letter-spacing: 1px;
+            opacity: 0.6;
+        }
+
+        .tab:hover:not(.active) { background: rgba(255, 255, 255, 0.7); }
+
+        .tab.active {
+            background: var(--surface);
+            color: var(--accent);
+            box-shadow: 0 1px 3px rgba(17, 24, 39, 0.1);
+        }
+
+        .tab:disabled { cursor: not-allowed; opacity: 0.55; }
+
+        .tabs.sub {
+            background: transparent;
+            padding: 0;
+            border-bottom: 1px solid var(--border);
+            border-radius: 0;
+            gap: 4px;
+        }
+
+        .tabs.sub .tab {
+            flex: 0 0 auto;
+            border-radius: 8px 8px 0 0;
+            padding: 8px 18px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .tabs.sub .tab.active {
+            background: transparent;
+            color: var(--accent);
+            box-shadow: inset 0 -2px 0 var(--accent);
+        }
+
+        /* ---------- 控件 ---------- */
+        .btn {
+            padding: 10px 22px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            white-space: nowrap;
+        }
+
+        .btn.primary {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .btn.primary:hover:not(:disabled) { background: var(--accent-dark); }
+
+        .btn.ghost {
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        .btn.ghost:hover:not(:disabled) { background: #e0eaff; }
+
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            padding: 5px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .copy-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .out-wrap { position: relative; }
+
+        .msg {
+            display: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 14px;
+        }
+
+        .msg.err {
+            display: block;
+            background: #fef2f2;
+            border: 1px solid #fee2e2;
+            color: var(--danger);
+        }
+
+        .msg.ok {
+            display: block;
+            background: #f0fdf4;
+            border: 1px solid #dcfce7;
+            color: var(--ok);
+        }
+
+        .notice {
+            background: var(--accent-soft);
+            border: 1px solid #dbe7ff;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.9;
+        }
+
+        .meta {
+            display: none;
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 2;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--border);
+            font-family: Consolas, Monaco, "Courier New", monospace;
+            word-break: break-all;
+        }
+
+        .meta b {
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .file-drop {
+            border: 1px dashed var(--border);
+            border-radius: 8px;
+            padding: 26px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.8;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .file-drop:hover,
+        .file-drop.dragover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .file-name {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 10px;
+            word-break: break-all;
+        }
+
+        .collapse > summary {
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            padding: 10px 0;
+            list-style: none;
+        }
+
+        .collapse > summary::-webkit-details-marker { display: none; }
+
+        .collapse > summary::before {
+            content: "＋";
+            display: inline-block;
+            width: 16px;
+            color: var(--text-muted);
+        }
+
+        .collapse[open] > summary::before { content: "－"; }
+
+        .collapse[open] > summary { color: var(--text); }
+
+        footer {
+            margin-top: auto;
+            text-align: center;
+            padding: 24px;
+            font-size: 13px;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+        }
+
+        footer a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        footer a:hover { color: var(--accent); }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero > *,
+        .card { animation: fadeUp 0.5s ease both; }
+
+        .card:nth-of-type(2) { animation-delay: 0.06s; }
+        .card:nth-of-type(3) { animation-delay: 0.12s; }
+        .card:nth-of-type(4) { animation-delay: 0.18s; }
+
+        @media (max-width: 640px) {
+            .navbar { padding: 14px 20px; }
+
+            .hero {
+                padding: 40px 20px 8px;
+            }
+
+            .hero h1 { font-size: 26px; }
+
+            .container { padding: 24px 20px 48px; }
+
+            .card { padding: 20px 18px; }
+
+            .tab small { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="https://www.clarlan.com/" class="logo">Clar<span>lan</span></a>
+        <a href="https://www.clarlan.com/" class="back-link">← 返回首页</a>
+    </nav>
+
+    <header class="hero">
+        <div class="hero-meta">
+            <span class="tag">MAZEFILE MF2 · MZW2</span>
+            <a class="spec-link" href="https://www.clarlan.com/mf2/spec/">阅读协议规范 →</a>
+        </div>
+        <h1>MF2 加密算法工具</h1>
+        <p>XChaCha20 ＋ HKDF-SHA-256 ＋ HMAC-SHA-256（Encrypt-then-MAC），外覆 2–12 轮可逆 MazeWeave 编织层。文件与文本均在浏览器本地处理，不上传任何数据。</p>
+    </header>
+
+    <main class="container">
+        <!-- 主密钥 -->
+        <section class="card">
+            <h2>主密钥</h2>
+            <p class="desc">32 字节高熵密钥，加密与解密共用。密钥不保存，刷新即丢失，请自行备份。</p>
+            <div class="msg" id="key-msg"></div>
+            <div class="row">
+                <div class="field">
+                    <label for="key-input">密钥（64 位十六进制）</label>
+                    <input type="text" id="key-input" class="mono" placeholder="粘贴密钥，或点击下方按钮生成" autocomplete="off">
+                </div>
+            </div>
+            <div class="row">
+                <button class="btn primary" id="key-gen">生成新密钥</button>
+                <button class="btn ghost" id="key-copy">复制密钥</button>
+            </div>
+        </section>
+
+        <!-- 工作区 -->
+        <section class="card">
+            <h2>处理工作区</h2>
+            <p class="desc">先选择加密或解密，再选择文件或文本来源。</p>
+
+            <div class="tabs" id="mode-tabs" role="tablist">
+                <button class="tab active" type="button" data-mode="encrypt" role="tab" aria-selected="true">加密 <small>ENCRYPT</small></button>
+                <button class="tab" type="button" data-mode="decrypt" role="tab" aria-selected="false">解密 <small>DECRYPT</small></button>
+            </div>
+
+            <div class="tabs sub" id="source-tabs" role="tablist">
+                <button class="tab active" type="button" data-source="file" role="tab" aria-selected="true">文件输入</button>
+                <button class="tab" type="button" data-source="text" role="tab" aria-selected="false">文本输入</button>
+            </div>
+
+            <!-- 文件来源 -->
+            <div id="file-source" style="margin-top:18px">
+                <div class="file-drop" id="drop-zone">点击选择文件，或把文件拖到这里</div>
+                <input type="file" id="file-input" style="display:none">
+                <div class="file-name" id="file-name"></div>
+            </div>
+
+            <!-- 文本来源 -->
+            <div id="text-source" style="margin-top:18px" hidden>
+                <div class="field">
+                    <label for="text-input">文本内容</label>
+                    <textarea id="text-input" placeholder="输入要加密的文本，中文、emoji 和换行都会保留"></textarea>
+                    <div class="hint" id="text-count">0 字符 / 0 B</div>
+                </div>
+                <div class="field">
+                    <label for="text-filename">解密后的文件名</label>
+                    <input type="text" id="text-filename" value="message.txt" autocomplete="off">
+                    <div class="hint">加密下载时追加 .mf2，解密时恢复为此处填写的名称。</div>
+                </div>
+            </div>
+
+            <!-- 参数 -->
+            <div class="row" style="margin-top:18px">
+                <div class="field" style="flex:0 0 auto;min-width:150px">
+                    <label for="maze-rounds">MazeWeave 轮数</label>
+                    <select id="maze-rounds">
+                        <option value="2">2（最快）</option>
+                        <option value="4">4</option>
+                        <option value="6" selected>6（默认）</option>
+                        <option value="8">8</option>
+                        <option value="10">10</option>
+                        <option value="12">12（更多轮次）</option>
+                    </select>
+                </div>
+                <div class="field" style="flex:2">
+                    <label for="file-type" id="file-type-label">文件类型</label>
+                    <input type="text" id="file-type" class="mono" placeholder="可选，留空为 SAVE" autocomplete="off">
+                    <div class="hint" id="file-type-help">可选。留空使用默认类型 SAVE（53415645）；也可写 4 字节文本或 0x41424344。</div>
+                </div>
+                <div class="field" style="flex:3">
+                    <label for="app-data" id="app-data-label">应用数据</label>
+                    <input type="text" id="app-data" class="mono" placeholder="0…0（32 位十六进制，留空为全零）" autocomplete="off">
+                    <div class="hint" id="app-data-help">可选。留空为 16 字节全零；填写 32 位十六进制后写入封装。</div>
+                </div>
+            </div>
+
+            <div class="row" style="margin-top:18px">
+                <div class="field" style="flex:0 0 auto">
+                    <button class="btn primary" id="process-btn">加密并生成 .mf2</button>
+                </div>
+                <div class="field" style="flex:0 0 auto">
+                    <button class="btn ghost" id="clear-btn">清空</button>
+                </div>
+            </div>
+
+            <div class="msg" id="work-msg" style="margin-top:16px"></div>
+            <div class="meta" id="result-meta"></div>
+            <div class="row" id="download-row" style="display:none">
+                <div class="field" style="flex:0 0 auto">
+                    <button class="btn primary" id="download-btn">下载结果</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 算法说明 -->
+        <section class="card">
+            <h2>算法说明</h2>
+            <div class="notice">
+                1. MF2 是 Clarlan 工作室的自定义加密容器（内部标识 MZW2，扩展名 .mf2），封装比明文固定多 128 字节。<br>
+                2. 密钥经 HKDF-SHA-256 派生为加密、认证、迷宫三把独立子密钥；先认证后解密，任何篡改都会导致解密失败。<br>
+                3. 文件类型留空使用规范默认值 SAVE（53415645），应用数据留空为 16 字节全零；两者都进入 HMAC 认证，解密时可留空不校验，也可强制要求完全一致。<br>
+                4. MazeWeave 是 256 字节单元上的可逆编织层（路径门／通道旋转／镜像折叠，2–12 轮），解密自动从文件头恢复轮数。<br>
+                5. 主密钥必须是 32 字节高熵随机值而非口令；本页不使用 Cookie 或本地存储，不上传文件、密钥或明文。<br>
+                6. 本页与 MazeFile.MF2 2.0.1（.NET）逐字节兼容，两端生成的 .mf2 可互相解密。
+            </div>
+        </section>
+    </main>
+
+    <footer><a href="https://www.clarlan.com/terms.html">服务条款</a> · <a href="https://www.clarlan.com/privacy.html">隐私政策</a> · © 2026 Clarlan · Powered by MobtaSF · Vision-1.0.0</footer>
+
+    <script src="mf2.js"></script>
+    <script>
+        (function () {
+            var encoder = new TextEncoder();
+            var strictDecoder = new TextDecoder('utf-8', { fatal: true });
+
+            var state = {
+                mode: 'encrypt',
+                source: 'file',
+                file: null,
+                fileBytes: null,
+                output: null,
+                busy: false,
+                key: null,
+                params: {
+                    encrypt: { fileType: '', appData: '' },
+                    decrypt: { fileType: '', appData: '' }
+                }
+            };
+
+            function $(id) { return document.getElementById(id); }
+
+            function showMsg(text, okFlag) {
+                var el = $('work-msg');
+                el.textContent = text;
+                el.className = 'msg ' + (okFlag ? 'ok' : 'err');
+            }
+            function hideMsg() { $('work-msg').className = 'msg'; }
+
+            function showKeyMsg(text, okFlag) {
+                var el = $('key-msg');
+                el.textContent = text;
+                el.className = 'msg ' + (okFlag ? 'ok' : 'err');
+            }
+            function hideKeyMsg() { $('key-msg').className = 'msg'; }
+
+            // ---------- 结果失效：任何输入变化都必须清除旧结果 ----------
+            function clearResult() {
+                if (state.output && state.output.bytes) state.output.bytes.fill(0);
+                state.output = null;
+                $('result-meta').style.display = 'none';
+                $('result-meta').textContent = '';
+                $('download-row').style.display = 'none';
+                hideMsg();
+            }
+
+            // ---------- 主密钥 ----------
+            var keyInput = $('key-input');
+
+            function parseKey(text) {
+                text = text.trim();
+                if (!text) return null;
+                var b = MF2.hexToBytes(text);
+                if (b && b.length === 32) return b;
+                return false;
+            }
+
+            function renderKey() {
+                keyInput.value = state.key ? MF2.bytesToHex(state.key) : '';
+            }
+
+            function requireKey(msgFn) {
+                var parsed = parseKey(keyInput.value);
+                if (parsed === false) {
+                    msgFn('密钥格式不正确：需要 64 位十六进制字符（32 字节）', false);
+                    return null;
+                }
+                if (parsed === null) {
+                    msgFn('请先生成或粘贴主密钥', false);
+                    return null;
+                }
+                state.key = parsed;
+                return parsed;
+            }
+
+            keyInput.addEventListener('input', function () {
+                var parsed = parseKey(keyInput.value);
+                state.key = parsed || null;
+                clearResult();
+            });
+
+            $('key-gen').addEventListener('click', function () {
+                state.key = MF2.generateKey();
+                renderKey();
+                clearResult();
+                showKeyMsg('已生成新的 32 字节随机密钥，请立即复制并妥善保存', true);
+            });
+
+            $('key-copy').addEventListener('click', function () {
+                if (!requireKey(showKeyMsg)) return;
+                copyText(keyInput.value, this);
+            });
+
+            // ---------- 模式与来源 ----------
+            function usesTextInput() {
+                return state.mode === 'encrypt' && state.source === 'text';
+            }
+
+            function updateTabs() {
+                document.querySelectorAll('#mode-tabs .tab').forEach(function (tab) {
+                    var active = tab.dataset.mode === state.mode;
+                    tab.classList.toggle('active', active);
+                    tab.setAttribute('aria-selected', String(active));
+                });
+                document.querySelectorAll('#source-tabs .tab').forEach(function (tab) {
+                    var active = tab.dataset.source === state.source;
+                    tab.classList.toggle('active', active);
+                    tab.setAttribute('aria-selected', String(active));
+                });
+            }
+
+            function updateUI() {
+                var textMode = usesTextInput();
+                var encrypting = state.mode === 'encrypt';
+
+                // 解密只接受 .mf2 文件，隐藏来源切换（与 V2 行为一致）
+                $('source-tabs').hidden = !encrypting;
+                $('file-source').hidden = textMode;
+                $('text-source').hidden = !textMode;
+
+                $('maze-rounds').disabled = !encrypting || state.busy;
+                $('maze-rounds').closest('.field').style.opacity = encrypting ? '1' : '0.55';
+
+                $('file-type-label').textContent = encrypting ? '文件类型' : '期望文件类型（可选）';
+                $('app-data-label').textContent = encrypting ? '应用数据' : '期望应用数据（可选）';
+                $('file-type-help').textContent = encrypting
+                    ? '可选。留空使用默认类型 SAVE（53415645）；也可写 4 字节文本或 0x41424344。'
+                    : '留空则不限制；填写后必须与封装中经过认证的 4 字节类型完全一致。';
+                $('app-data-help').textContent = encrypting
+                    ? '可选。留空为 16 字节全零；填写 32 位十六进制后写入封装。'
+                    : '留空则不限制；填写 32 位十六进制后，必须与封装中的应用数据一致。';
+
+                $('file-input').accept = encrypting ? '' : '.mf2';
+                $('drop-zone').textContent = encrypting
+                    ? '点击选择文件，或把文件拖到这里'
+                    : '点击选择 .mf2 文件，或拖到这里';
+
+                $('clear-btn').textContent = textMode ? '清空文本与结果' : '清空文件与结果';
+
+                updateTextCount();
+                updateProcessButton();
+                updateTabs();
+            }
+
+            function updateProcessButton() {
+                var btn = $('process-btn');
+                var textMode = usesTextInput();
+                var encrypting = state.mode === 'encrypt';
+                if (state.busy) {
+                    btn.disabled = true;
+                    btn.textContent = encrypting ? '正在本地加密…' : '正在验证并解密…';
+                    return;
+                }
+                btn.disabled = textMode ? false : !state.fileBytes;
+                if (textMode) btn.textContent = '加密文本并生成 .mf2';
+                else if (!state.fileBytes) btn.textContent = encrypting ? '选择文件后开始加密' : '选择 .mf2 文件后解密';
+                else btn.textContent = encrypting ? '加密并生成 .mf2' : '先验证 HMAC，再解密';
+            }
+
+            function updateTextCount() {
+                var text = $('text-input').value;
+                var bytes = encoder.encode(text).length;
+                $('text-count').textContent = Array.from(text).length + ' 字符 / ' + formatSize(bytes);
+            }
+
+            function setMode(mode) {
+                if (state.busy || mode === state.mode) return;
+                state.params[state.mode] = {
+                    fileType: $('file-type').value,
+                    appData: $('app-data').value
+                };
+                state.mode = mode;
+                if (mode === 'decrypt') state.source = 'file';
+                $('file-type').value = state.params[mode].fileType;
+                $('app-data').value = state.params[mode].appData;
+                clearResult();
+                updateUI();
+            }
+
+            function setSource(source) {
+                if (state.busy || state.mode !== 'encrypt' || source === state.source) return;
+                state.source = source;
+                clearResult();
+                updateUI();
+            }
+
+            document.querySelectorAll('#mode-tabs .tab').forEach(function (tab) {
+                tab.addEventListener('click', function () { setMode(tab.dataset.mode); });
+            });
+            document.querySelectorAll('#source-tabs .tab').forEach(function (tab) {
+                tab.addEventListener('click', function () { setSource(tab.dataset.source); });
+            });
+
+            // ---------- 文件选择 ----------
+            var dropZone = $('drop-zone');
+            var fileInput = $('file-input');
+
+            dropZone.addEventListener('click', function () {
+                if (state.busy) return;
+                fileInput.click();
+            });
+            fileInput.addEventListener('change', function () {
+                loadFile(fileInput.files[0] || null);
+            });
+            ['dragenter', 'dragover'].forEach(function (type) {
+                dropZone.addEventListener(type, function (e) {
+                    e.preventDefault();
+                    dropZone.classList.add('dragover');
+                });
+            });
+            ['dragleave', 'drop'].forEach(function (type) {
+                dropZone.addEventListener(type, function (e) {
+                    e.preventDefault();
+                    dropZone.classList.remove('dragover');
+                });
+            });
+            dropZone.addEventListener('drop', function (e) {
+                if (state.busy || !e.dataTransfer || !e.dataTransfer.files.length) return;
+                loadFile(e.dataTransfer.files[0]);
+            });
+
+            function loadFile(file) {
+                clearResult();
+                if (state.fileBytes) state.fileBytes.fill(0);
+                state.file = file;
+                state.fileBytes = null;
+                updateUI();
+                if (!file) { $('file-name').textContent = ''; return; }
+                $('file-name').textContent = '正在读入 ' + file.name + ' …';
+                var reader = new FileReader();
+                reader.onload = function () {
+                    if (state.file !== file) return;
+                    state.fileBytes = new Uint8Array(reader.result);
+                    $('file-name').textContent = file.name + '（' + formatSize(state.fileBytes.length) + '）';
+                    updateProcessButton();
+                };
+                reader.onerror = function () {
+                    state.file = null;
+                    state.fileBytes = null;
+                    $('file-name').textContent = '';
+                    updateUI();
+                    showMsg('读取文件失败：' + ((reader.error && reader.error.message) || '浏览器无法读取该文件'), false);
+                };
+                reader.readAsArrayBuffer(file);
+            }
+
+            // ---------- 参数解析 ----------
+            function parseFileTypeField(value, label) {
+                value = value.trim();
+                if (!value) return null;                 // 留空：加密时写入全零，解密时不校验
+                var body = value.replace(/^0x/i, '');
+                if (/^[0-9a-fA-F]{8}$/.test(body)) return MF2.hexToBytes(body);
+                var ascii = encoder.encode(value);
+                if (ascii.length === 4) return ascii;
+                throw new Error(label + '必须是 4 字节 UTF-8 文本（如 ABCD），或 8 位十六进制（如 0x41424344）');
+            }
+
+            function parseAppDataField(value, label, allowEmpty) {
+                value = value.trim();
+                if (!value) return allowEmpty ? new Uint8Array(16) : null;
+                var body = value.replace(/^0x/i, '');
+                if (!/^[0-9a-fA-F]{32}$/.test(body))
+                    throw new Error(label + '必须是 16 字节，即 32 位十六进制字符');
+                return MF2.hexToBytes(body);
+            }
+
+            function textBaseName() {
+                var name = $('text-filename').value.trim().replace(/[\\/]/g, '_');
+                return name || 'message.txt';
+            }
+
+            // ---------- 处理 ----------
+            function setBusy(busy) {
+                state.busy = busy;
+                document.querySelectorAll('#mode-tabs .tab, #source-tabs .tab').forEach(function (tab) {
+                    tab.disabled = busy;
+                });
+                ['clear-btn', 'key-input', 'key-gen', 'key-copy',
+                 'file-type', 'app-data', 'maze-rounds', 'text-input', 'text-filename']
+                    .forEach(function (id) { $(id).disabled = busy; });
+                if (!busy) $('maze-rounds').disabled = state.mode !== 'encrypt';
+                updateProcessButton();
+            }
+
+            $('process-btn').addEventListener('click', function () {
+                if (state.busy) return;
+                hideMsg();
+                var key = requireKey(showMsg);
+                if (!key) return;
+
+                var textMode = usesTextInput();
+                if (!textMode && !state.fileBytes) {
+                    showMsg(state.mode === 'encrypt' ? '请先选择要加密的文件' : '请先选择要解密的 .mf2 文件', false);
+                    return;
+                }
+
+                clearResult();
+                setBusy(true);
+                try {
+                    if (state.mode === 'encrypt') {
+                        doEncrypt(key, textMode);
+                    } else {
+                        doDecrypt(key);
+                    }
+                } catch (e) {
+                    showMsg(e.message, false);
+                    setBusy(false);
+                }
+            });
+
+            function doEncrypt(key, textMode) {
+                var rounds = parseInt($('maze-rounds').value, 10);
+                // 留空使用规范默认值：FileType = SAVE，AppData = 16 字节全零
+                var fileType = parseFileTypeField($('file-type').value, '文件类型') || new Uint8Array([0x53, 0x41, 0x56, 0x45]);
+                var appData = parseAppDataField($('app-data').value, '应用数据', true);
+
+                var plaintext = textMode ? encoder.encode($('text-input').value) : state.fileBytes;
+                var pkg = MF2.encrypt(plaintext, key, {
+                    mazeRounds: rounds,
+                    fileType: fileType,
+                    appData: appData
+                });
+
+                var fileName = textMode ? textBaseName() + '.mf2' : state.file.name + '.mf2';
+                state.output = { bytes: pkg, name: fileName };
+
+                showMsg('加密完成，认证信息已写入封装。', true);
+                renderMeta([
+                    ['输出文件', fileName],
+                    ['输出大小', formatSize(pkg.length) + '（明文 ' + plaintext.length + ' B ＋ 128 B 开销）'],
+                    ['文件类型', MF2.bytesToHex(fileType) + displayAscii(fileType)],
+                    ['应用数据', MF2.bytesToHex(appData)],
+                    ['迷宫轮数', rounds + ' 轮 / 256 B 单元'],
+                    ['Salt', MF2.bytesToHex(pkg.slice(4, 20))],
+                    ['Nonce', MF2.bytesToHex(pkg.slice(20, 44))],
+                    ['Maze Seed', MF2.bytesToHex(pkg.slice(44, 60))]
+                ]);
+                $('download-row').style.display = '';
+                setBusy(false);
+            }
+
+            function doDecrypt(key) {
+                var typeText = $('file-type').value.trim();
+                var appText = $('app-data').value.trim();
+                var expectedFileType = typeText ? parseFileTypeField(typeText, '期望文件类型') : null;
+                var expectedAppData = appText ? parseAppDataField(appText, '期望应用数据', false) : null;
+
+                var res = MF2.decrypt(state.fileBytes, key, {
+                    expectedFileType: expectedFileType,
+                    expectedAppData: expectedAppData
+                });
+
+                var name = /\.mf2$/i.test(state.file.name)
+                    ? state.file.name.replace(/\.mf2$/i, '')
+                    : state.file.name + '.decrypted';
+                state.output = { bytes: res.plaintext, name: name || 'decrypted.bin' };
+
+                showMsg('HMAC 认证通过，解密完成。明文仅在页面内存中，点击下载后由浏览器本地生成文件。', true);
+                renderMeta([
+                    ['输出文件', state.output.name],
+                    ['输出大小', formatSize(res.plaintext.length)],
+                    ['文件类型', MF2.bytesToHex(res.fileType) + displayAscii(res.fileType)],
+                    ['应用数据', MF2.bytesToHex(res.appData)],
+                    ['迷宫轮数', res.mazeRounds + ' 轮（已从文件头恢复）'],
+                    ['Salt', MF2.bytesToHex(res.salt)],
+                    ['Maze Seed', MF2.bytesToHex(res.mazeSeed)]
+                ]);
+                $('download-row').style.display = '';
+                setBusy(false);
+
+                // 文本来源加密的内容，解密后提示可直接预览
+                if (res.plaintext.length && isProbablyText(res.plaintext)) {
+                    var preview = strictDecodeOrNull(res.plaintext);
+                    if (preview !== null && preview.length <= 500) {
+                        showMsg('HMAC 认证通过，解密完成。明文预览：' + preview, true);
+                    }
+                }
+            }
+
+            $('download-btn').addEventListener('click', function () {
+                if (!state.output) return;
+                downloadBlob(state.output.bytes, state.output.name);
+            });
+
+            $('clear-btn').addEventListener('click', function () {
+                if (state.busy) return;
+                if (state.fileBytes) state.fileBytes.fill(0);
+                state.file = null;
+                state.fileBytes = null;
+                fileInput.value = '';
+                $('file-name').textContent = '';
+                $('text-input').value = '';
+                clearResult();
+                updateUI();
+            });
+
+            $('text-input').addEventListener('input', function () {
+                updateTextCount();
+                clearResult();
+            });
+            $('text-filename').addEventListener('input', clearResult);
+            $('maze-rounds').addEventListener('change', clearResult);
+            $('file-type').addEventListener('input', clearResult);
+            $('app-data').addEventListener('input', clearResult);
+
+            // ---------- 展示工具 ----------
+            function renderMeta(items) {
+                var el = $('result-meta');
+                el.replaceChildren();
+                items.forEach(function (pair) {
+                    var line = document.createElement('div');
+                    var label = document.createElement('b');
+                    label.textContent = pair[0] + '：';
+                    line.appendChild(label);
+                    line.appendChild(document.createTextNode(pair[1]));
+                    el.appendChild(line);
+                });
+                el.style.display = 'block';
+            }
+
+            function displayAscii(bytes) {
+                var ok = true;
+                var text = '';
+                for (var i = 0; i < bytes.length; i++) {
+                    var c = bytes[i];
+                    if (c < 32 || c > 126) { ok = false; break; }
+                    text += String.fromCharCode(c);
+                }
+                return ok ? '（' + text + '）' : '';
+            }
+
+            function isProbablyText(bytes) {
+                for (var i = 0; i < Math.min(bytes.length, 200); i++) {
+                    if (bytes[i] === 0) return false;
+                }
+                return true;
+            }
+
+            function strictDecodeOrNull(bytes) {
+                try { return strictDecoder.decode(bytes); }
+                catch (e) { return null; }
+            }
+
+            function formatSize(n) {
+                if (n < 1024) return n + ' B';
+                if (n < 1048576) return (n / 1024).toFixed(2) + ' KiB';
+                return (n / 1048576).toFixed(2) + ' MiB';
+            }
+
+            function downloadBlob(bytes, name) {
+                var blob = new Blob([bytes], { type: 'application/octet-stream' });
+                var a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = name;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function () {
+                    URL.revokeObjectURL(a.href);
+                    a.remove();
+                }, 100);
+            }
+
+            function copyText(text, btn) {
+                if (!text) return;
+                var old = btn.dataset.label || btn.textContent;
+                var done = function () {
+                    btn.textContent = '已复制';
+                    setTimeout(function () { btn.textContent = old; }, 1200);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(done);
+                } else {
+                    var ta = document.createElement('textarea');
+                    ta.value = text;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    ta.remove();
+                    done();
+                }
+            }
+
+            // 初始状态
+            updateUI();
+        })();
+    </script>
+</body>
+</html>
