@@ -6,6 +6,10 @@
 MF2 V2 protects Unity game data and lightweight content with XChaCha20 and the original, visualizable MazeWeave layer.  
 MF2 V2 将 XChaCha20 与原创、可逆、可视化的 MazeWeave 相结合，面向 Unity 游戏数据及轻量内容加密。
 
+Why the name MF2? The letters M and F come from both MazeFile, the project name, and MobtaSF, my username. The number 2 marks the second generation.
+为什么叫 MF2？ 其中 M 和 F 分别取自项目名称 MazeFile 的首尾字母，也恰好对应我的用户名 MobtaSF 的首尾字母；数字 2 则代表第二代。
+
+
 [English](#english) · [简体中文](#简体中文) · [Specification / 协议规范](https://www.clarlan.com/mf2/spec) · [Online Demo / 在线试用](https://www.clarlan.com/mf2/)
 
 [![Protocol: MF2 V2](https://img.shields.io/badge/Protocol-MF2%20V2-2563eb)](https://www.clarlan.com/mf2/spec)
