@@ -500,13 +500,17 @@
 <body>
     <nav class="navbar">
         <a href="https://www.clarlan.com/" class="logo">Clar<span>lan</span></a>
-        <a href="https://www.clarlan.com/" class="back-link">← 返回首页</a>
+        <div>
+            <a href="#" class="back-link" id="lang-toggle">English</a>
+            <span> · </span>
+            <a href="https://www.clarlan.com/" class="back-link">← 返回首页</a>
+        </div>
     </nav>
 
     <header class="hero">
         <div class="hero-meta">
             <span class="tag">MAZEFILE MF2 · MZW2</span>
-            <a class="spec-link" href="https://www.clarlan.com/mf2/spec/">阅读协议规范 →</a>
+            <a class="spec-link" id="spec-link" href="../spec/">阅读协议规范 →</a>
         </div>
         <h1>MF2 加密算法工具</h1>
         <p>XChaCha20 ＋ HKDF-SHA-256 ＋ HMAC-SHA-256（Encrypt-then-MAC），外覆 2–12 轮可逆 MazeWeave 编织层。文件与文本均在浏览器本地处理，不上传任何数据。</p>
@@ -627,6 +631,161 @@
 
     <script src="mf2.js"></script>
     <script>
+    // Built-in, dependency-free UI translation. No cookies or persistent storage.
+    window.MF2I18N = (function () {
+        var lang = (navigator.language || 'en').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+        var dict = {
+            'MF2 加密算法工具 - Clarlan': 'MF2 Encryption Tool - Clarlan',
+            '← 返回首页': '← Home',
+            '阅读协议规范 →': 'Read the specification →',
+            'MF2 加密算法工具': 'MF2 Encryption Tool',
+            'XChaCha20 ＋ HKDF-SHA-256 ＋ HMAC-SHA-256（Encrypt-then-MAC），外覆 2–12 轮可逆 MazeWeave 编织层。文件与文本均在浏览器本地处理，不上传任何数据。': 'XChaCha20 + HKDF-SHA-256 + HMAC-SHA-256 (Encrypt-then-MAC), wrapped in 2–12 rounds of reversible MazeWeave. Files and text are processed locally in your browser; no data is uploaded.',
+            '主密钥': 'Master Key',
+            '32 字节高熵密钥，加密与解密共用。密钥不保存，刷新即丢失，请自行备份。': 'A 32-byte high-entropy key shared by encryption and decryption. It is not stored and is lost on refresh; keep a backup.',
+            '密钥（64 位十六进制）': 'Key (64 hexadecimal characters)',
+            '粘贴密钥，或点击下方按钮生成': 'Paste a key or generate one below',
+            '生成新密钥': 'Generate New Key',
+            '复制密钥': 'Copy Key',
+            '处理工作区': 'Workspace',
+            '先选择加密或解密，再选择文件或文本来源。': 'Choose encryption or decryption, then select a file or text source.',
+            '加密': 'Encrypt',
+            '解密': 'Decrypt',
+            '文件输入': 'File Input',
+            '文本输入': 'Text Input',
+            '点击选择文件，或把文件拖到这里': 'Click to select a file, or drop it here',
+            '文本内容': 'Text Content',
+            '输入要加密的文本，中文、emoji 和换行都会保留': 'Enter text to encrypt; Unicode characters and line breaks are preserved',
+            '解密后的文件名': 'Decrypted File Name',
+            '加密下载时追加 .mf2，解密时恢复为此处填写的名称。': 'Encryption appends .mf2; decryption restores the name entered here.',
+            'MazeWeave 轮数': 'MazeWeave Rounds',
+            '2（最快）': '2 (fastest)',
+            '6（默认）': '6 (default)',
+            '12（更多轮次）': '12 (more rounds)',
+            '文件类型': 'File Type',
+            '可选，留空为 SAVE': 'Optional; defaults to SAVE',
+            '可选。留空使用默认类型 SAVE（53415645）；也可写 4 字节文本或 0x41424344。': 'Optional. Leave empty for SAVE (53415645), or enter 4-byte text or 0x41424344.',
+            '应用数据': 'Application Data',
+            '0…0（32 位十六进制，留空为全零）': '0…0 (32 hex characters; empty means all zero)',
+            '可选。留空为 16 字节全零；填写 32 位十六进制后写入封装。': 'Optional. Leave empty for 16 zero bytes, or enter 32 hexadecimal characters.',
+            '加密并生成 .mf2': 'Encrypt and Generate .mf2',
+            '清空': 'Clear',
+            '下载结果': 'Download Result',
+            '算法说明': 'Algorithm Notes',
+            '1. MF2 是 Clarlan 工作室的自定义加密容器（内部标识 MZW2，扩展名 .mf2），封装比明文固定多 128 字节。': '1. MF2 is Clarlan Studio’s custom encrypted container (internal magic MZW2, extension .mf2), with a fixed 128-byte overhead.',
+            '2. 密钥经 HKDF-SHA-256 派生为加密、认证、迷宫三把独立子密钥；先认证后解密，任何篡改都会导致解密失败。': '2. HKDF-SHA-256 derives independent encryption, authentication, and maze subkeys. Authentication precedes decryption; any tampering causes failure.',
+            '3. 文件类型留空使用规范默认值 SAVE（53415645），应用数据留空为 16 字节全零；两者都进入 HMAC 认证，解密时可留空不校验，也可强制要求完全一致。': '3. Empty FileType defaults to SAVE (53415645), and empty AppData defaults to 16 zero bytes. Both are authenticated by HMAC. Decryption may leave either expectation empty or require an exact match.',
+            '4. MazeWeave 是 256 字节单元上的可逆编织层（路径门／通道旋转／镜像折叠，2–12 轮），解密自动从文件头恢复轮数。': '4. MazeWeave is a reversible weaving layer over 256-byte tiles (path gates, lane rotations, and mirror folding, 2–12 rounds). Decryption reads the round count from the header.',
+            '5. 主密钥必须是 32 字节高熵随机值而非口令；本页不使用 Cookie 或本地存储，不上传文件、密钥或明文。': '5. The master key MUST be a 32-byte high-entropy random value, not a password. This page uses no cookies or local storage and uploads no files, keys, or plaintext.',
+            '6. 本页与 MazeFile.MF2 2.0.1（.NET）逐字节兼容，两端生成的 .mf2 可互相解密。': '6. This page is byte-compatible with MazeFile.MF2 2.0.1 (.NET); .mf2 files can be decrypted by either implementation.',
+            '服务条款': 'Terms of Service',
+            '隐私政策': 'Privacy Policy',
+            '密钥格式不正确：需要 64 位十六进制字符（32 字节）': 'Invalid key format: 64 hexadecimal characters (32 bytes) are required',
+            '请先生成或粘贴主密钥': 'Generate or paste a master key first',
+            '已生成新的 32 字节随机密钥，请立即复制并妥善保存': 'A new 32-byte random key has been generated. Copy and store it safely now',
+            '期望文件类型（可选）': 'Expected File Type (optional)',
+            '期望应用数据（可选）': 'Expected Application Data (optional)',
+            '留空则不限制；填写后必须与封装中经过认证的 4 字节类型完全一致。': 'Leave empty for no restriction, or require an exact match with the authenticated 4-byte type.',
+            '留空则不限制；填写 32 位十六进制后，必须与封装中的应用数据一致。': 'Leave empty for no restriction, or enter 32 hexadecimal characters to require an exact AppData match.',
+            '点击选择 .mf2 文件，或拖到这里': 'Click to select a .mf2 file, or drop it here',
+            '清空文本与结果': 'Clear Text and Result',
+            '清空文件与结果': 'Clear File and Result',
+            '正在本地加密…': 'Encrypting locally…',
+            '正在验证并解密…': 'Authenticating and decrypting…',
+            '加密文本并生成 .mf2': 'Encrypt Text and Generate .mf2',
+            '选择文件后开始加密': 'Select a file to encrypt',
+            '选择 .mf2 文件后解密': 'Select a .mf2 file to decrypt',
+            '先验证 HMAC，再解密': 'Verify HMAC, Then Decrypt',
+            '浏览器无法读取该文件': 'The browser cannot read this file',
+            '请先选择要加密的文件': 'Select a file to encrypt first',
+            '请先选择要解密的 .mf2 文件': 'Select a .mf2 file to decrypt first',
+            '加密完成，认证信息已写入封装。': 'Encryption complete. Authentication data has been written to the package.',
+            '输出文件': 'Output File',
+            '输出大小': 'Output Size',
+            '迷宫轮数': 'Maze Rounds',
+            '期望文件类型': 'Expected File Type',
+            '期望应用数据': 'Expected Application Data',
+            'HMAC 认证通过，解密完成。明文仅在页面内存中，点击下载后由浏览器本地生成文件。': 'HMAC verified and decryption complete. Plaintext remains in page memory and is downloaded locally only when requested.',
+            '已复制': 'Copied',
+            '密钥必须是 32 字节': 'The key must be 32 bytes',
+            'Salt 必须是 16 字节': 'Salt must be 16 bytes',
+            '明文必须是 Uint8Array': 'Plaintext must be a Uint8Array',
+            'Salt / Nonce / MazeSeed 长度不正确': 'Invalid Salt / Nonce / MazeSeed length',
+            'FileType 必须是 4 字节': 'FileType must be 4 bytes',
+            'AppData 必须是 16 字节': 'AppData must be 16 bytes',
+            '封装必须是 Uint8Array': 'Package must be a Uint8Array',
+            '不是有效的 MZW2 文件，或文件已被截断': 'Not a valid MZW2 file, or the file is truncated',
+            '不支持的 MF2 文件版本': 'Unsupported MF2 file version',
+            '文件声明长度与编织负载长度不一致': 'Declared length does not match the woven payload length',
+            '文件中的 MazeWeave 轮数无效': 'Invalid MazeWeave round count in file',
+            'MF2 保留标志必须为零': 'MF2 reserved flags must be zero',
+            '期望文件类型必须是 4 字节': 'Expected FileType must be 4 bytes',
+            '期望应用数据必须是 16 字节': 'Expected AppData must be 16 bytes',
+            '认证失败：密钥错误，或文件内容、路径、顺序、长度曾被改动': 'Authentication failed: wrong key, or the file contents, paths, ordering, or length were modified',
+            '认证通过，但文件类型不符合要求': 'Authentication passed, but FileType does not match',
+            '认证通过，但应用数据不符合要求': 'Authentication passed, but AppData does not match'
+        };
+        function tr(s) {
+            if (lang === 'zh' || !s) return s;
+            if (dict[s]) return dict[s];
+            return s
+                .replace(/^正在读入 (.*) …$/, 'Loading $1 …')
+                .replace(/^读取文件失败：/, 'Failed to read file: ')
+                .replace(/^(.+)必须是 4 字节 UTF-8 文本（如 ABCD），或 8 位十六进制（如 0x41424344）$/, '$1 must be 4-byte UTF-8 text (for example ABCD) or 8 hexadecimal characters (for example 0x41424344)')
+                .replace(/^(.+)必须是 16 字节，即 32 位十六进制字符$/, '$1 must be 16 bytes (32 hexadecimal characters)')
+                .replace(/^(.+?)（明文 (\d+) B ＋ 128 B 开销）$/, '$1 (plaintext $2 B + 128 B overhead)')
+                .replace(/^(\d+) 轮 \/ 256 B 单元$/, '$1 rounds / 256 B tiles')
+                .replace(/^(\d+) 轮（已从文件头恢复）$/, '$1 rounds (restored from header)')
+                .replace(/^HMAC 认证通过，解密完成。明文预览：/, 'HMAC verified and decryption complete. Plaintext preview: ')
+                .replace(/^MazeWeave 轮数必须是 (.+) 的整数$/, 'MazeWeave rounds must be an integer in $1');
+        }
+        var dynamicIds = ['lang-toggle','file-type-label','file-type-help','app-data-label','app-data-help','drop-zone','clear-btn','process-btn','text-count','work-msg','result-meta','key-msg'];
+        function hasDynamicAncestor(node) {
+            var el = node.parentElement;
+            while (el) { if (dynamicIds.indexOf(el.id) >= 0) return true; el = el.parentElement; }
+            return false;
+        }
+        function apply() {
+            document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+            document.title = lang === 'zh' ? 'MF2 加密算法工具 - Clarlan' : dict['MF2 加密算法工具 - Clarlan'];
+            var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            var nodes = [], n;
+            while ((n = walker.nextNode())) {
+                if (!n.parentElement || /^(SCRIPT|STYLE)$/.test(n.parentElement.tagName) || hasDynamicAncestor(n)) continue;
+                var value = n.nodeValue.trim();
+                if (!value) continue;
+                if (!n._mf2Source) n._mf2Source = value;
+                nodes.push(n);
+            }
+            nodes.forEach(function (node) {
+                var source = node._mf2Source;
+                var translated = lang === 'zh' ? source : (dict[source] || source);
+                node.nodeValue = node.nodeValue.replace(node.nodeValue.trim(), translated);
+            });
+            document.querySelectorAll('[placeholder]').forEach(function (el) {
+                if (!el._mf2Placeholder) el._mf2Placeholder = el.getAttribute('placeholder');
+                el.setAttribute('placeholder', lang === 'zh' ? el._mf2Placeholder : (dict[el._mf2Placeholder] || el._mf2Placeholder));
+            });
+            $('lang-toggle').textContent = lang === 'zh' ? 'English' : '中文';
+        }
+        function $(id) { return document.getElementById(id); }
+        $('lang-toggle').addEventListener('click', function (e) {
+            e.preventDefault();
+            lang = lang === 'zh' ? 'en' : 'zh';
+            window.dispatchEvent(new Event('mf2-language-change'));
+            apply();
+        });
+        $('spec-link').addEventListener('click', function (e) {
+            e.preventDefault();
+            var local = lang === 'zh' ? '../spec/MF2-V2-协议规范.md' : '../spec/MF2-V2-Protocol-Specification.md';
+            var message = lang === 'zh'
+                ? '协议规范可在本仓库的 spec/ 目录中阅读（提供中英文版本）。\n\n点击“确定”访问 Clarlan 官方规范主源；点击“取消”打开仓库内的同步副本。'
+                : 'The specification is available in this repository’s spec/ directory in both English and Chinese.\n\nSelect OK to visit the canonical specification at Clarlan.com, or Cancel to open the synchronized repository copy.';
+            window.location.href = window.confirm(message) ? 'https://www.clarlan.com/mf2/spec/' : local;
+        });
+        return { tr: tr, apply: apply, getLanguage: function () { return lang; } };
+    })();
+</script>
+    <script>
         (function () {
             var encoder = new TextEncoder();
             var strictDecoder = new TextDecoder('utf-8', { fatal: true });
@@ -649,14 +808,14 @@
 
             function showMsg(text, okFlag) {
                 var el = $('work-msg');
-                el.textContent = text;
+                el.textContent = MF2I18N.tr(text);
                 el.className = 'msg ' + (okFlag ? 'ok' : 'err');
             }
             function hideMsg() { $('work-msg').className = 'msg'; }
 
             function showKeyMsg(text, okFlag) {
                 var el = $('key-msg');
-                el.textContent = text;
+                el.textContent = MF2I18N.tr(text);
                 el.className = 'msg ' + (okFlag ? 'ok' : 'err');
             }
             function hideKeyMsg() { $('key-msg').className = 'msg'; }
@@ -748,21 +907,21 @@
                 $('maze-rounds').disabled = !encrypting || state.busy;
                 $('maze-rounds').closest('.field').style.opacity = encrypting ? '1' : '0.55';
 
-                $('file-type-label').textContent = encrypting ? '文件类型' : '期望文件类型（可选）';
-                $('app-data-label').textContent = encrypting ? '应用数据' : '期望应用数据（可选）';
-                $('file-type-help').textContent = encrypting
+                $('file-type-label').textContent = MF2I18N.tr(encrypting ? '文件类型' : '期望文件类型（可选）');
+                $('app-data-label').textContent = MF2I18N.tr(encrypting ? '应用数据' : '期望应用数据（可选）');
+                $('file-type-help').textContent = MF2I18N.tr(encrypting
                     ? '可选。留空使用默认类型 SAVE（53415645）；也可写 4 字节文本或 0x41424344。'
-                    : '留空则不限制；填写后必须与封装中经过认证的 4 字节类型完全一致。';
-                $('app-data-help').textContent = encrypting
+                    : '留空则不限制；填写后必须与封装中经过认证的 4 字节类型完全一致。');
+                $('app-data-help').textContent = MF2I18N.tr(encrypting
                     ? '可选。留空为 16 字节全零；填写 32 位十六进制后写入封装。'
-                    : '留空则不限制；填写 32 位十六进制后，必须与封装中的应用数据一致。';
+                    : '留空则不限制；填写 32 位十六进制后，必须与封装中的应用数据一致。');
 
                 $('file-input').accept = encrypting ? '' : '.mf2';
-                $('drop-zone').textContent = encrypting
+                $('drop-zone').textContent = MF2I18N.tr(encrypting
                     ? '点击选择文件，或把文件拖到这里'
-                    : '点击选择 .mf2 文件，或拖到这里';
+                    : '点击选择 .mf2 文件，或拖到这里');
 
-                $('clear-btn').textContent = textMode ? '清空文本与结果' : '清空文件与结果';
+                $('clear-btn').textContent = MF2I18N.tr(textMode ? '清空文本与结果' : '清空文件与结果');
 
                 updateTextCount();
                 updateProcessButton();
@@ -775,19 +934,21 @@
                 var encrypting = state.mode === 'encrypt';
                 if (state.busy) {
                     btn.disabled = true;
-                    btn.textContent = encrypting ? '正在本地加密…' : '正在验证并解密…';
+                    btn.textContent = MF2I18N.tr(encrypting ? '正在本地加密…' : '正在验证并解密…');
                     return;
                 }
                 btn.disabled = textMode ? false : !state.fileBytes;
-                if (textMode) btn.textContent = '加密文本并生成 .mf2';
-                else if (!state.fileBytes) btn.textContent = encrypting ? '选择文件后开始加密' : '选择 .mf2 文件后解密';
-                else btn.textContent = encrypting ? '加密并生成 .mf2' : '先验证 HMAC，再解密';
+                if (textMode) btn.textContent = MF2I18N.tr('加密文本并生成 .mf2');
+                else if (!state.fileBytes) btn.textContent = MF2I18N.tr(encrypting ? '选择文件后开始加密' : '选择 .mf2 文件后解密');
+                else btn.textContent = MF2I18N.tr(encrypting ? '加密并生成 .mf2' : '先验证 HMAC，再解密');
             }
 
             function updateTextCount() {
                 var text = $('text-input').value;
                 var bytes = encoder.encode(text).length;
-                $('text-count').textContent = Array.from(text).length + ' 字符 / ' + formatSize(bytes);
+                $('text-count').textContent = MF2I18N.getLanguage() === 'zh'
+                ? Array.from(text).length + ' 字符 / ' + formatSize(bytes)
+                : Array.from(text).length + ' characters / ' + formatSize(bytes);
             }
 
             function setMode(mode) {
@@ -853,7 +1014,7 @@
                 state.fileBytes = null;
                 updateUI();
                 if (!file) { $('file-name').textContent = ''; return; }
-                $('file-name').textContent = '正在读入 ' + file.name + ' …';
+                $('file-name').textContent = MF2I18N.tr('正在读入 ' + file.name + ' …');
                 var reader = new FileReader();
                 reader.onload = function () {
                     if (state.file !== file) return;
@@ -1037,9 +1198,9 @@
                 items.forEach(function (pair) {
                     var line = document.createElement('div');
                     var label = document.createElement('b');
-                    label.textContent = pair[0] + '：';
+                    label.textContent = MF2I18N.tr(pair[0]) + (MF2I18N.getLanguage() === 'zh' ? '：' : ': ');
                     line.appendChild(label);
-                    line.appendChild(document.createTextNode(pair[1]));
+                    line.appendChild(document.createTextNode(MF2I18N.tr(pair[1])));
                     el.appendChild(line);
                 });
                 el.style.display = 'block';
@@ -1091,7 +1252,7 @@
                 if (!text) return;
                 var old = btn.dataset.label || btn.textContent;
                 var done = function () {
-                    btn.textContent = '已复制';
+                    btn.textContent = MF2I18N.tr('已复制');
                     setTimeout(function () { btn.textContent = old; }, 1200);
                 };
                 if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1107,8 +1268,11 @@
                 }
             }
 
+            window.addEventListener('mf2-language-change', updateUI);
+
             // 初始状态
             updateUI();
+            MF2I18N.apply();
         })();
     </script>
 </body>
