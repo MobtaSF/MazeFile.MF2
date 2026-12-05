@@ -1,4 +1,6 @@
 # MF2 V2 Protocol Specification
+Canonical specification maintained at: https://www.clarlan.com/mf2/spec
+The copy in the GitHub repository is a synchronized mirror.
 
 > **Document name**: MF2 V2 Protocol Specification  
 > **Container identifier**: `MZW2`  
