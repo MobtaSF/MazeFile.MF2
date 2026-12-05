@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.1;net8.0</TargetFrameworks>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>MazeFile</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Deterministic>true</Deterministic>
+    <PackageId>MazeFile.MF2</PackageId>
+    <Version>2.0.1</Version>
+    <AssemblyVersion>2.0.1.0</AssemblyVersion>
+    <FileVersion>2.0.1.0</FileVersion>
+    <Authors>MobtaSF</Authors>
+    <Company>MazeFile</Company>
+    <Product>MF2 / MazeWeave</Product>
+    <Description>MF2 managed kernel, V2 container: XChaCha20, HKDF-SHA-256, HMAC-SHA-256 and MazeWeave. No native dependencies.</Description>
+    <PackageTags>MF2;MazeFile;MazeWeave;XChaCha20;encryption</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="README.md" />
+  </ItemGroup>
+</Project>
