@@ -12,7 +12,7 @@ namespace MazeFile
     /// MF2 本地加密内核，当前实现 V2 容器。内部容器标识为 MZW2，对外文件扩展名为 .mf2。
     /// 所有 API 均在当前进程内完成，不发起网络请求。
     /// </summary>
-    public static class MF2
+    public static partial class MF2
     {
         /// <summary>主密钥长度：32 字节。</summary>
         public const int KeySize = 32;
