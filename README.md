@@ -15,6 +15,7 @@ Why the name MF2? The letters M and F come from both MazeFile, the project name,
 [![Protocol: MF2 V2](https://img.shields.io/badge/Protocol-MF2%20V2-2563eb)](https://www.clarlan.com/mf2/spec)
 [![Container: MZW2](https://img.shields.io/badge/Container-MZW2-0f766e)](#container-at-a-glance)
 [![.NET 8.0 | .NET Standard 2.1](https://img.shields.io/badge/.NET-8.0%20%7C%20Standard%202.1-512bd4)](#installation)
+[![NuGet](https://img.shields.io/badge/NuGet-MazeFile.MF2-004880)](https://www.nuget.org/packages/MazeFile.MF2)
 [![License: MIT](https://img.shields.io/badge/License-MIT-16a34a)](LICENSE)
 
 ---
@@ -46,7 +47,8 @@ MazeWeave is not used to replace established cryptography. Even if the weaving l
 - **Original and visualizable**: MazeWeave provides reversible paths, gates, lanes, and mirror folding;
 - **Cross-language**: byte-compatible browser and C# implementations with fixed test vectors;
 - **Local-first**: the browser implementation performs computation locally without uploading files;
-- **Two .NET targets**: `net8.0` and `netstandard2.1`.
+- **Two .NET targets**: `net8.0` and `netstandard2.1`;
+- **Optional password KDF**: a separate Argon2id extension keeps the core package dependency-free.
 
 ### Container at a Glance
 
@@ -65,13 +67,21 @@ MazeWeave is not used to replace established cryptography. Even if the weaving l
 
 ### Installation
 
-#### C#/.NET — local NuGet package
+#### C#/.NET — NuGet
 
-Download the `.nupkg` from the project release or source package, then run:
+Install the dependency-free core package:
 
 ```bash
-dotnet add package MazeFile.MF2 --version 2.0.1 --source <PATH_TO_NUPKG_DIRECTORY>
+dotnet add package MazeFile.MF2 --version 2.0.2
 ```
+
+Password-based derivation is optional and is provided by a separately maintained extension. It is not required by the core package and is not part of this repository's source tree:
+
+- [MazeFile.MF2.Argon2id extension repository](https://github.com/MobtaSF/MazeFile.MF2.Argon2id)
+
+See that repository for source builds and the current NuGet installation command and package availability.
+
+For offline use of the core package, download `MazeFile.MF2.2.0.2.nupkg` from the release into a local package-source directory, then append `--source <PATH_TO_NUPKG_DIRECTORY>` to the core installation command.
 
 The package name, assembly name, namespace, and public entry point are deliberately consistent:
 
@@ -115,6 +125,33 @@ string plaintext = MF2.DecryptText(package, key);
 Console.WriteLine(plaintext);
 // PlayerLevel=42;Coins=1000
 ```
+
+### Optional Password-Based Key Derivation
+
+The core package defines a stateless provider API but deliberately contains no password-KDF dependency. The separately maintained [`MazeFile.MF2.Argon2id`](https://github.com/MobtaSF/MazeFile.MF2.Argon2id) extension supplies the standard Argon2id implementation. The following example requires that extension and is not intended to compile from this core repository alone:
+
+```csharp
+using System.Text;
+using MazeFile;
+
+var provider = new MF2Argon2idProvider();
+var options = new MF2Argon2idOptions(
+    memoryKiB: 65536,
+    iterations: 3,
+    parallelism: 1);
+
+byte[] password = Encoding.UTF8.GetBytes("a long, high-strength password");
+byte[] kdfSalt = MF2Argon2idProvider.GenerateSalt();
+byte[] plaintext = Encoding.UTF8.GetBytes("MF2 password example");
+byte[] key = MF2.DeriveKey(provider, password, kdfSalt, options);
+byte[] package = MF2.Encrypt(plaintext, key);
+
+// Store the algorithm id, KDF salt, and parameters—not the password or derived key.
+byte[] restoredKey = MF2.DeriveKey(provider, password, kdfSalt, options);
+byte[] restored = MF2.DecryptBytes(package, restoredKey);
+```
+
+The KDF salt is distinct from the HKDF salt inside MZW2. An optional `MF2Argon2idService` adds bounded-concurrency asynchronous derivation without global provider state. Argon2id makes offline password guessing more expensive; it does not make weak passwords strong.
 
 ### Unity Save-File Example
 
@@ -184,6 +221,8 @@ These operations are deterministic, reversible, and suitable for visual demonstr
 
 - [MF2 V2 Protocol Specification — English / 中文](https://www.clarlan.com/mf2/spec)
 - [Online MF2 Demo](https://www.clarlan.com/mf2/)
+- [MazeFile.MF2 on NuGet](https://www.nuget.org/packages/MazeFile.MF2)
+- [MazeFile.MF2.Argon2id extension repository](https://github.com/MobtaSF/MazeFile.MF2.Argon2id)
 - C# XML API documentation is included with the reference package
 - Fixed vectors cover a complete 142-byte MZW2 package and an independent 80-byte MazeWeave transformation
 
@@ -191,12 +230,13 @@ These operations are deterministic, reversible, and suitable for visual demonstr
 
 ```text
 MazeFile.MF2/
-├── spec/                 # English and Chinese protocol specifications
-├── src/                  # C# library source
-├── tests/                # C# regression and interoperability tests
-├── web/                  # Local browser implementation
-├── unity/                # Unity integration examples
-├── docs/                 # Additional guides
+├── spec/                            # English and Chinese protocol specifications
+├── src/
+│   └── MazeFile.MF2/                # Dependency-free core library, including the external KDF interface
+├── tests/
+│   └── MazeFile.MF2.Tests/          # Core regression, key-derivation contract, and interoperability tests
+├── web/                             # Local browser implementation
+├── docs/                            # Additional guides
 ├── LICENSE
 └── README.md
 ```
@@ -275,7 +315,8 @@ MazeWeave 不用于替代成熟密码算法。即使编织层被完全逆转，�
 - 原创路径门、四通道移位与镜像折叠，支持可视化；
 - 浏览器与 C# 实现逐字节兼容；
 - 浏览器本地计算，不上传文件；
-- 提供 `net8.0` 与 `netstandard2.1` 两种目标框架。
+- 提供 `net8.0` 与 `netstandard2.1` 两种目标框架；
+- 核心提供无全局状态的外部密钥派生接口，标准 Argon2id 实现由独立扩展维护。
 
 ### 最小调用
 
@@ -289,16 +330,44 @@ string plaintext = MF2.DecryptText(package, key);
 
 Unity 推荐使用 `netstandard2.1` 托管 DLL，并根据实际 Unity 版本、目标平台与脚本后端验证兼容性。不要把正式共用密钥硬编码在公开源码中，也不要把客户端加密描述为绝对反作弊。
 
-### 本地 NuGet 引用
+### NuGet 引用
+
+安装零第三方依赖的核心包：
 
 ```bash
-dotnet add package MazeFile.MF2 --version 2.0.1 --source <NUPKG所在目录>
+dotnet add package MazeFile.MF2 --version 2.0.2
 ```
+
+密码派生是可选能力，由独立维护的官方 Argon2id 扩展提供。扩展源码不包含在本仓库中，也不属于核心包依赖：
+
+- [MazeFile.MF2.Argon2id 扩展仓库](https://github.com/MobtaSF/MazeFile.MF2.Argon2id)
+
+具体的源码构建方式、NuGet 安装命令及包上架状态，以扩展仓库当前说明为准。核心包的离线安装只需下载 Release 中的 `MazeFile.MF2.2.0.2.nupkg`，放入本地包源目录后，在核心安装命令后添加 `--source <本地包目录>`。
+
+### 可选密码派生
+
+以下示例需要另行获取上述扩展，不能仅依靠本仓库源码直接编译：
+
+```csharp
+using System.Text;
+using MazeFile;
+
+var provider = new MF2Argon2idProvider();
+var options = new MF2Argon2idOptions();
+byte[] password = Encoding.UTF8.GetBytes("高强度长密码");
+byte[] kdfSalt = MF2Argon2idProvider.GenerateSalt();
+byte[] plaintext = Encoding.UTF8.GetBytes("MF2 password example");
+byte[] key = MF2.DeriveKey(provider, password, kdfSalt, options);
+byte[] package = MF2.Encrypt(plaintext, key);
+```
+
+解密前必须使用相同密码、KDF Salt 和参数重新派生。KDF Salt 与 MZW2 内部 HKDF Salt 不混用；只保存算法、参数和盐，不保存密码或派生密钥。扩展还提供默认保守并发的异步服务，核心包不强制引入 Argon2id 依赖。
 
 ### 协议文档
 
 - [MF2 V2 协议规范——中文 / English](https://www.clarlan.com/mf2/spec)
 - [MF2 在线试用](https://www.clarlan.com/mf2/)
+- [MazeFile.MF2.Argon2id 独立扩展仓库](https://github.com/MobtaSF/MazeFile.MF2.Argon2id)
 
 规范包含完整字段偏移、密钥派生、认证流程、MazeWeave 伪代码、异常输入要求及固定测试向量。
 
