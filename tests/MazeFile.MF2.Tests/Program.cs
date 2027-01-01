@@ -25,7 +25,7 @@ internal static class Program
 
     private static void RunAll(string crossPath)
     {
-        StandardVectors(); FixedVectors(); RoundTrips(); Rejections(); PublicApis(); WriteCross(crossPath);
+        StandardVectors(); FixedVectors(); RoundTrips(); Rejections(); PublicApis(); KeyDerivationContracts(); WriteCross(crossPath);
         Console.WriteLine("Internal regression passed: " + crossPath);
     }
 
@@ -147,6 +147,43 @@ internal static class Program
         finally { Directory.Delete(root,true); }
     }
 
+    private static void KeyDerivationContracts()
+    {
+        byte[] password = Encoding.UTF8.GetBytes("contract-test");
+        byte[] salt = Sequence(16, 31);
+        TestKeyOptions options = new TestKeyOptions();
+        StubProvider provider = new StubProvider(7);
+        byte[] key = MF2.DeriveKey(provider, password, salt, options);
+        Check(key.Length == MF2.KeySize && key.All(x => x == 7), "derive output length");
+        Check(provider.SeenPassword == password && provider.SeenSalt == salt && provider.SeenOptions == options, "derive forwards original inputs");
+        Check(provider.AlgorithmId == "stub", "provider algorithm id");
+
+        StubProvider second = new StubProvider(19);
+        byte[] secondKey = MF2.DeriveKey(second, password, salt, options);
+        Check(secondKey.All(x => x == 19) && key.All(x => x == 7), "independent providers do not share state");
+        Check(!ReferenceEquals(key, secondKey), "providers return independent arrays");
+
+        Throws<ArgumentNullException>(() => MF2.DeriveKey(null!, password, salt, options), "null provider");
+        Throws<ArgumentNullException>(() => MF2.DeriveKey(provider, null!, salt, options), "null password");
+        Throws<ArgumentNullException>(() => MF2.DeriveKey(provider, password, null!, options), "null kdf salt");
+        Throws<ArgumentNullException>(() => MF2.DeriveKey(provider, password, salt, null!), "null kdf options");
+        StubProvider shortProvider = new StubProvider(1, 31);
+        Throws<InvalidOperationException>(() => MF2.DeriveKey(shortProvider, password, salt, options), "short provider key");
+        Check(shortProvider.Result!.All(x => x == 0), "short provider key cleared");
+        StubProvider longProvider = new StubProvider(1, 33);
+        Throws<InvalidOperationException>(() => MF2.DeriveKey(longProvider, password, salt, options), "long provider key");
+        Check(longProvider.Result!.All(x => x == 0), "long provider key cleared");
+        provider.Result = null;
+        Throws<InvalidOperationException>(() => MF2.DeriveKey(provider, password, salt, options), "null provider key");
+        Throws<ProviderSentinelException>(() => MF2.DeriveKey(new ThrowingProvider(), password, salt, options), "provider exception passthrough");
+
+        Task<byte[]>[] work = Enumerable.Range(0, 16).Select(i => Task.Run(() =>
+            MF2.DeriveKey(new StubProvider((byte)i), password, salt, options))).ToArray();
+        Task.WaitAll(work);
+        for (int i = 0; i < work.Length; i++)
+            Check(work[i].Result.All(x => x == i), "stateless concurrent provider " + i);
+    }
+
     private static void WriteCross(string path)
     {
         int[] lengths={0,1,2,3,4,5,31,32,63,64,65,127,128,223,224,225,255,256,257,511,4096,89713}; List<CrossCase> cases=new List<CrossCase>();
@@ -188,6 +225,38 @@ internal static class Program
     private static void Check(bool condition,string name){_checks++;if(!condition)throw new Exception("FAILED: "+name);}
     private static void Throws<T>(Action action,string name)where T:Exception
     {_checks++;try{action();}catch(T){return;}catch(Exception error){throw new Exception("Wrong exception: "+name,error);}throw new Exception("Missing exception: "+name);}
+
+    private sealed class TestKeyOptions : MF2KeyDerivationOptions { }
+
+    private sealed class StubProvider : IMF2KeyDerivationProvider
+    {
+        internal byte[]? Result;
+        internal byte[]? SeenPassword;
+        internal byte[]? SeenSalt;
+        internal MF2KeyDerivationOptions? SeenOptions;
+
+        internal StubProvider(byte fill, int length = MF2.KeySize)
+            => Result = Enumerable.Repeat(fill, length).ToArray();
+
+        public string AlgorithmId => "stub";
+
+        public byte[] DeriveKey(byte[] password, byte[] salt, MF2KeyDerivationOptions options)
+        {
+            SeenPassword = password;
+            SeenSalt = salt;
+            SeenOptions = options;
+            return Result!;
+        }
+    }
+
+    private sealed class ThrowingProvider : IMF2KeyDerivationProvider
+    {
+        public string AlgorithmId => "throwing";
+        public byte[] DeriveKey(byte[] password, byte[] salt, MF2KeyDerivationOptions options)
+            => throw new ProviderSentinelException();
+    }
+
+    private sealed class ProviderSentinelException : Exception { }
 }
 
 internal sealed class CrossCase
